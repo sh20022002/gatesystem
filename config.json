@@ -1,0 +1,31 @@
+{
+  "cameras": [
+    {
+      "name": "Main Entrance",
+      "url": "rtsp://192.168.1.100:554/stream",
+      "priority": 1
+    },
+    {
+      "name": "Side Gate",
+      "url": "rtsp://192.168.1.101:554/stream",
+      "priority": 2
+    }
+  ],
+  "gpio": {
+    "relay_pin": 17,
+    "pulse_duration_sec": 5
+  },
+  "detection": {
+    "score_threshold_high": 0.4,
+    "score_threshold_low": 0.1,
+    "ocr_confidence_min": 0.5
+  },
+  "database": {
+    "path": "plates.db"
+  },
+  "web": {
+    "host": "0.0.0.0",
+    "port": 5000,
+    "debug": false
+  }
+}
