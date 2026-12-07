@@ -1,10 +1,13 @@
 import cv2
+import numpy as np
 import torch
 import time
 import json
 import sqlite3
 import threading
 import logging
+import os
+import shutil
 import pytesseract
 from pathlib import Path
 from datetime import datetime
@@ -33,7 +36,10 @@ WEIGHTS = FasterRCNN_ResNet50_FPN_Weights.DEFAULT
 CAR_ID = 3
 SCORE_THR_HIGH = 0.40
 SCORE_THR_LOW = 0.10
-OCR_LOCATION = r"C:\Users\shmue\Desktop\ocr\tesseract.exe"
+# Tesseract: TESSERACT_CMD, else on PATH, else the default Windows install folder
+OCR_LOCATION = (os.getenv("TESSERACT_CMD")
+                or shutil.which("tesseract")
+                or r"C:\Program Files\Tesseract-OCR\tesseract.exe")
 pytesseract.pytesseract.tesseract_cmd = OCR_LOCATION
 TESS_CFG = "--oem 3 --psm 7 -c tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
@@ -460,7 +466,7 @@ class FeedManager:
         for feed in self.feeds.values():
             feed.stop()
 
-    def get_primary_frame(self) -> Tuple[Optional, int]:
+    def get_primary_frame(self) -> Tuple[Optional[np.ndarray], int]:
         """Get frame from primary camera (priority 1)."""
         if 1 in self.feeds:
             frame = self.feeds[1].get_frame()
@@ -468,7 +474,7 @@ class FeedManager:
                 return frame, 1
         return None, 0
 
-    def get_secondary_frame(self) -> Tuple[Optional, int]:
+    def get_secondary_frame(self) -> Tuple[Optional[np.ndarray], int]:
         """Get frame from secondary camera (priority 2) only if primary has no car."""
         if 2 in self.feeds:
             frame = self.feeds[2].get_frame()
@@ -510,7 +516,7 @@ class DetectionEngine:
                     return gray_car_roi[y:y+h, x:x+w]
         return None
 
-    def detect_and_extract_plate(self, img, source_feed_id: int = 0) -> Tuple[Optional[str], float, Optional]:
+    def detect_and_extract_plate(self, img, source_feed_id: int = 0) -> Tuple[Optional[str], float, Optional[np.ndarray]]:
         """Detect car and extract license plate. Returns (plate_text, confidence, annotated_img)."""
         try:
             img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
@@ -711,7 +717,7 @@ class GateControlSystem:
                         car_data = self.db.search_by_plate(plate)
                         if car_data:
                             plate_type = car_data.get('plate_type', 'approved')
-                            if plate_type.lower() == 'approved':
+                            if plate_type.lower() in ('approved', 'vip'):
                                 logger.info(f"PRIMARY: Plate authorized - {plate} ({plate_type})")
                                 self.gate_controller.open_gate()
                                 self.db.log_access(plate, "PRIMARY", "OPEN")
@@ -734,7 +740,7 @@ class GateControlSystem:
                             car_data = self.db.search_by_plate(plate)
                             if car_data:
                                 plate_type = car_data.get('plate_type', 'approved')
-                                if plate_type.lower() == 'approved':
+                                if plate_type.lower() in ('approved', 'vip'):
                                     logger.info(f"SECONDARY: Plate authorized - {plate} ({plate_type})")
                                     self.gate_controller.open_gate()
                                     self.db.log_access(plate, "SECONDARY", "OPEN")

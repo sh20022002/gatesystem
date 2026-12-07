@@ -36,7 +36,7 @@ web_app.py (Web Interface)
 - Python 3.8+
 - PyTorch with CUDA (optional but recommended)
 - OpenCV, pytesseract
-- Tesseract OCR (Windows: C:\Users\shmue\Desktop\ocr\tesseract.exe)
+- Tesseract OCR, found via the `TESSERACT_CMD` environment variable, then `PATH`, then `C:\Program Files\Tesseract-OCR\tesseract.exe`
 - Flask for web UI
 - RPi.GPIO (for real Raspberry Pi deployment)
 
